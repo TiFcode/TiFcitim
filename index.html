@@ -1,0 +1,45 @@
+<!doctype html><html lang="ro"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TiFcitim • Primele cuvinte</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#253858;font:700 18px system-ui;text-align:center;background:radial-gradient(ellipse at 10% 110%,#b5e5ce 0 20%,transparent 20.2%),radial-gradient(ellipse at 88% 120%,#d1eed3 0 30%,transparent 30.2%),linear-gradient(#def4ff,#fff9e8);min-height:100dvh}main{max-width:900px;margin:auto;padding:16px 12px 40px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{font-size:24px}b{color:#147e73}button,select{font:inherit;color:inherit;background:white;border:none;border-radius:20px;box-shadow:0 5px #22395722;cursor:pointer;padding:14px;touch-action:manipulation}button:active{transform:translateY(3px);box-shadow:none}button:hover{filter:brightness(.97)}select{font-size:15px;max-width:60%}h1{font-size:clamp(28px,5vw,46px);margin:5vh 0 2vh}p{font-size:16px;color:#51657c}svg{width:100%;display:block;max-height:24vh}#hero{display:flex;justify-content:center;max-width:480px;margin:auto}#hero>div{width:33%}#hero>div:nth-child(2){transform:translateY(-13%)}.modes{display:flex;justify-content:center;flex-wrap:wrap;gap:20px;margin:26px auto}.big{font-size:clamp(22px,4vw,32px);padding:24px 32px}.green{background:#087868;color:white;box-shadow:0 6px #07594f}.yellow{background:#ffcf54;box-shadow:0 6px #e8a939}.row{justify-content:center;margin:15px auto}.card{width:30%;max-width:210px;padding:2%;border:4px solid white;border-radius:15%}.card:nth-child(2){background:#fff3d4}.card:nth-child(3){background:#e8e4ff}.word{font:900 clamp(46px,11vw,100px) Arial,sans-serif;letter-spacing:.07em;margin:20px auto}.star{color:#cc8410;font-size:33px}.key{width:9%;max-width:68px;padding:12px 0;margin:0 .45% 9px;border-radius:12px;font-size:clamp(18px,4vw,30px)}.slot{display:inline-block;width:1em;border-bottom:5px solid #6d8ca6;margin:0 3px;line-height:1.15}.art{width:160px;margin:auto}.art svg{max-height:18vh}.small{font-size:16px}#msg{min-height:28px;color:#8b4e23}.good{color:#087868}#keys{margin-top:12px}.hide{visibility:hidden}@media(max-width:540px){.big{padding:18px 22px}.row{gap:7px}.card{width:32%}header{font-size:20px}.small{font-size:14px}button{padding:11px}.word{margin:14px auto}}
+</style>
+<main><header><span>TiF<b>citim</b></span><select id="group" aria-label="Grupa de cuvinte"><option>1 · OU, URS, NOR</option><option>2 · CAL, CASĂ, CANĂ</option><option>3 · MĂR, MAC, MASĂ</option><option>4 · LUP, LEU, LUNĂ</option></select></header><section id="stage"></section></main>
+<script>
+const $=s=>document.querySelector(s),stage=$('#stage'),group=$('#group')
+const names='OU URS NOR CAL CASĂ CANĂ MĂR MAC MASĂ LUP LEU LUNĂ'.split(' '),file=s=>s.toLowerCase().replaceAll('ă','a')
+const c=(x,y,r,f)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'"/>',p=(d,f)=>'<path d="'+d+'" fill="'+f+'"/>',ink='#30314a',brown='#b97044',gold='#ffbc42',red='#f65052',blue='#71c8ed',gray='#8499b4'
+const eyes=c(38,51,3,ink)+c(62,51,3,ink),face=eyes+c(50,65,13,'#fff0ce')+c(50,61,5,ink)+p('M45 68Q50 73 55 68','none')
+const art=[
+p('M50 8C25 8 2 88 50 88S75 8 50 8','#fff3d8')+p('M34 46Q37 32 44 26','none'),
+c(24,28,13,brown)+c(76,28,13,brown)+c(24,28,7,'#ffc397')+c(76,28,7,'#ffc397')+c(50,53,35,brown)+face,
+p('M24 72C-1 72 3 37 25 39C30 10 69 11 73 39C99 35 103 72 76 72Z',blue)+p('M24 52Q22 57 27 59','none'),
+p('M22 81Q20 46 40 31L38 12L55 24L70 13L69 38L86 62Q88 83 63 77L50 71L45 85Z',brown)+p('M16 74Q5 40 39 25L54 29Q27 40 26 74Z','#74402c')+p('M60 56Q78 48 86 63Q89 84 63 77Z','#ffc596')+c(55,43,3,ink)+c(77,65,2,ink),
+p('M18 45V85H82V45','#ffe19d')+p('M7 46L50 10L93 46Z',red)+p('M40 85V57H60V85',blue)+c(54,73,1,ink),
+c(72,49,18,'none').replace('circle','circle style="stroke:#158986;stroke-width:10"')+p('M13 25H69V66Q69 82 52 82H30Q13 82 13 66Z','#42cabc')+c(41,52,10,'#fff7e2'),
+p('M50 33L46 12','none')+p('M50 26Q55 6 76 11Q69 31 50 26','#70c777')+p('M50 32C2 10 10 99 50 85C90 99 98 10 50 32Z',red)+p('M28 52Q28 44 34 42','none'),
+p('M50 48V91M50 80L68 66','none').replace('path','path style="stroke:#368d55;stroke-width:6"')+c(33,34,19,red)+c(65,34,19,red)+c(50,50,19,red)+c(50,37,10,ink),
+p('M16 42V83H25V42M75 42V83H84V42M34 35V65H41V35M59 35V65H66V35',brown)+p('M6 41L23 22H77L94 41V50H6Z','#eca35a')+p('M6 41H94','none'),
+p('M14 12L39 29H61L86 12L82 45L91 59L50 88L9 59L18 45Z',gray)+p('M17 53L40 61L50 52L60 61L83 53L50 88Z','#fff')+eyes+c(50,69,6,ink),
+c(50,50,41,'#d67828')+c(28,32,10,gold)+c(72,32,10,gold)+c(50,53,28,gold)+face,
+p('M60 10A40 40 0 1 0 90 64A35 35 0 0 1 60 10',gold)+p('M73 19L77 30L88 34L77 38L73 49L69 38L58 34L69 30Z',gold)]
+const pic=i=>'<svg viewBox="0 0 100 100" stroke="#343852" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">'+art[i]+'</svg>'
+let mode='',deck=[],round=0,answer='',peek=false,timer,voice=new Audio(),id
+function say(...list){voice.pause();voice.onended=null;if(!list.length)return;voice.src='audio/'+list.shift()+'.mp3';voice.onended=()=>say(...list);voice.play().catch(()=>{if($('#msg'))$('#msg').textContent='Apasă pe difuzor pentru sunet.'})}
+function shuffle(a){a=[...a];for(let i=a.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function trio(){return [0,1,2].map(n=>n+3*group.selectedIndex)}
+function home(){group.hidden=false;mode='';clearTimeout(timer);say();stage.innerHTML='<h1>Primele mele cuvinte</h1><p>Alege un joc</p><div id="hero">'+trio().map(i=>'<div>'+pic(i)+'</div>').join('')+'</div><div class="modes"><button class="big green" onclick="start(1)">📖 Citesc</button><button class="big yellow" onclick="start(2)">✎ Scriu</button></div><p>3 cuvinte · Fără cronometru</p>'}
+group.onchange=home
+function start(m){group.hidden=true;mode=m;deck=shuffle(trio());round=0;play()}
+const nav=()=>'<div class="row"><button class="small" onclick="home()">⌂ Acasă</button><span class="star">'+'★'.repeat(round)+'☆'.repeat(3-round)+'</span></div>'
+function play(){answer='';peek=false;id=deck[round];stage.innerHTML=nav()+(mode===1?'<div class="word">'+names[id]+'</div><div class="row">'+shuffle(trio()).map(i=>'<button class="card" aria-label="'+names[i]+'" onclick="choose('+i+')">'+pic(i)+'</button>').join('')+'</div><button onclick="say(file(names[id]))">🔊 Ascultă</button>':'<div class="row"><button class="yellow" onclick="say(file(names[id]))">🔊 Repetă</button><button onclick="hint()">Ajutor</button></div><div class="word" id="slots"></div>')+'<div role="status" id="msg"></div>'
+if(mode===2){slots();stage.insertAdjacentHTML('beforeend','<div id="keys">'+['QWERTYUIOP','ASDFGHJKLĂ','ZXCVBNM⌫'].map(row=>[...row].map(k=>'<button class="key" onclick="typeKey(this.textContent)">'+k+'</button>').join('')).join('<br>')+'</div><button class="green" onclick="check()">✓ Verifică</button>');say(...(round?[]:['write']),file(names[id]))}else if(!round)say('read')}
+function slots(){$('#slots').innerHTML=[...names[id]].map((k,i)=>'<span class="slot">'+(peek?k:answer[i]||'&nbsp;')+'</span>').join('')}
+function hint(){if(peek)return;peek=true;slots();say(file(names[id]));timer=setTimeout(()=>{peek=false;slots()},2400)}
+function typeKey(k){if(peek||mode!==2)return;$('#msg').textContent='';if(k==='⌫')answer=answer.slice(0,-1);else if(answer.length<names[id].length)answer+=k;slots();if(answer.length===names[id].length)check()}
+function check(){if(peek)return;const norm=s=>s.replaceAll('Ă','A');if(norm(answer)===norm(names[id]))win();else{say('retry',file(names[id]));$('#msg').textContent='Mai încearcă!';answer='';slots()}}
+function choose(i){if(i===id)win();else{say('retry');$('#msg').textContent='Mai încearcă!'}}
+let last
+function win(){last=mode;mode=0;round++;say('bravo',file(names[id]));stage.innerHTML=nav()+'<div class="art">'+pic(id)+'</div><div class="word good">'+names[id]+'</div><button onclick="say(file(names[id]))">🔊 Repetă</button> '+(round<3?'<button class="green" onclick="next()">Mai departe →</button>':'<h2>Ai reușit!</h2><button class="green" onclick="start('+(3-last)+')">'+(last===1?'Acum scriu':'Acum citesc')+'</button> <button onclick="start(last)">Încă o dată</button>')}
+function next(){mode=last;play()}
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;let k=e.key.toUpperCase();if(mode===2&&(/^[A-ZĂ]$/.test(k)||k==='BACKSPACE'||k==='ENTER')){e.preventDefault();if(k==='ENTER')check();else typeKey(k==='BACKSPACE'?'⌫':k)}else if(mode===0&&k==='ENTER'){e.preventDefault();round<3?next():home()}})
+home()
+</script></html>
