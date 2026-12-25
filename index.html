@@ -69,18 +69,24 @@ let mode=0,answer='',peek=false,timer,id,busy=false
 const voice=new Audio(),tts=window.speechSynthesis
 let serial=0,watchdog
 function stopAudio(){
- serial++;cheer.onended=cheer.onerror=null;cheer.pause();clearTimeout(watchdog);voice.pause();voice.onerror=null;tts?.cancel()
+ serial++;cheer.onended=cheer.onerror=null;cheer.pause();clearTimeout(watchdog);voice.pause();voice.onended=voice.onerror=null;tts?.cancel()
 }
-function speak(){
+function speak(done){
  stopAudio()
  const token=serial,locale=locales[lang],word=names[id]
- let backup=false
+ let backup=false,finished=false
+ function finish(){
+  if(token!==serial||finished)return
+  finished=true;clearTimeout(watchdog);done?.()
+ }
  function offline(){
-  if(token!==serial||backup)return
+  if(token!==serial||backup||finished)return
   backup=true;clearTimeout(watchdog);tts?.cancel()
   const file=lang==='ro'&&id<12?word.toLowerCase().replaceAll('ă','a'):lang+'/'+entries[id][1]
   voice.src='audio/'+file+'.mp3'
-  voice.play().catch(()=>{if(token===serial&&$('#msg'))$('#msg').textContent='Apasă pe difuzor pentru sunet.'})
+  voice.onended=voice.onerror=finish
+  watchdog=setTimeout(finish,7000)
+  voice.play().catch(()=>{finish();if(token===serial&&$('#msg'))$('#msg').textContent='Apasă pe difuzor pentru sunet.'})
  }
  try{
   if(!tts||!window.SpeechSynthesisUtterance)return offline()
@@ -90,7 +96,8 @@ function speak(){
   const preferred=matches.find(v=>v.lang===locale)||matches[0]
   if(preferred)u.voice=preferred
   u.lang=preferred?.lang||locale;u.rate=.83
-  u.onstart=u.onend=()=>{if(token===serial)clearTimeout(watchdog)}
+  u.onstart=()=>{if(token===serial&&!backup){clearTimeout(watchdog);watchdog=setTimeout(offline,6000)}}
+  u.onend=()=>{if(!backup)finish()}
   u.onerror=offline
   watchdog=setTimeout(offline,1700)
   tts.speak(u)
@@ -137,9 +144,14 @@ function fireworks(){
 }
 function win(){
  if(busy)return
- busy=true;score++;stopAudio()
+ busy=true;score++
+ stage.innerHTML=nav()+'<div class="art">'+pic(id)+'</div><div class="word good">'+names[id]+'</div>'
+ speak(()=>{timer=setTimeout(celebrate,1000)})
+}
+function celebrate(){
+ if(!busy)return
  const [label,clip]=nextPraise(lang),token=serial,begin=performance.now()
- stage.innerHTML=nav()+'<div class="art">'+pic(id)+'</div><div class="word good">'+names[id]+'</div><p class="cheer" role="status">'+label+'</p><div id="burst" aria-hidden="true"></div>'
+ stage.insertAdjacentHTML('beforeend','<p class="cheer" role="status">'+label+'</p><div id="burst" aria-hidden="true"></div>')
  fireworks()
  function advance(){
   if(token!==serial||!busy)return
