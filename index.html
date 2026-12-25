@@ -9,34 +9,35 @@ img{display:block;width:100%;max-height:19vh;object-fit:contain}
 .card{aspect-ratio:1.04}
 #hero{align-items:center;margin-top:5vh;gap:10px}
 #slots{font-size:clamp(28px,11vw,86px)}
-@media(max-width:720px){header{flex-direction:column}#options select{font-size:14px}#group{width:100%}.word{font-size:11vw}.key{padding:10px 0}.modes{gap:12px}.big{padding:18px}}
+@media(max-width:720px){header{flex-direction:column}#options select{font-size:14px}.word{font-size:11vw}.key{padding:10px 0}.modes{gap:12px}.big{padding:18px}}
 </style>
-<main><header><span>TiF<b>citim</b></span><div id="options"><select id="language" aria-label="Limba cuvintelor"><option value="ro">Română</option><option value="en">English</option></select>
+<main><header><span>TiF<b>citim</b></span><div id="options"><select id="language" aria-label="Limba cuvintelor"><option value="both" selected>Română + engleză</option><option value="ro">Doar română</option><option value="en">Doar engleză</option></select>
 <select id="lengths" aria-label="Număr de litere"><option value="0">Toate lungimile</option><option value="3">2–3 litere</option><option value="4">4 litere</option><option value="5">5 litere</option><option value="6">6 litere</option></select>
-<select id="group" aria-label="Grupa de cuvinte"></select></div></header><section id="stage"></section><a style="font-size:12px;color:#51657c" href="credits.txt">Twemoji · CC BY 4.0 · Credite</a></main>
+</div></header><section id="stage"></section><a style="font-size:12px;color:#51657c" href="credits.txt">Twemoji · CC BY 4.0 · Credite</a></main>
 <script src="words.js"></script><script>
-const $=s=>document.querySelector(s),stage=$('#stage'),group=$('#group')
+const $=s=>document.querySelector(s),stage=$('#stage')
 const language=$('#language'),lengths=$('#lengths'),options=$('#options')
-let entries,names,groups,selection,pool
-const file=i=>language.value==='ro'&&i<12?names[i].toLowerCase().replaceAll('ă','a'):language.value+'/'+entries[i][1]
+let entries,names,lang,pools,bags,lastPic,streak,score
+const locales={ro:'ro-RO',en:'en-US'}
 function configure(){
- entries=vocabulary[language.value]
- names=entries.map(e=>e[0])
- const size=+lengths.value
- pool=names.map((_,i)=>i).filter(i=>!size||Math.max(3,names[i].length)===size)
- groups=[]
- group.replaceChildren(new Option('Surpriză · '+pool.length+' cuvinte','random'))
- for(let i=0;i<pool.length;i+=3){
-  let ids=pool.slice(i,i+3)
-  if(ids.length<3)ids.push(...pool.slice(0,3-ids.length))
-  groups.push(ids)
-  group.add(new Option(groups.length+' · '+ids.map(i=>names[i]).join(', '),groups.length-1))
+ pools={};bags={}
+ for(const l of ['ro','en']){
+  pools[l]=vocabulary[l].map((_,i)=>i).filter(i=>!+lengths.value||Math.max(3,vocabulary[l][i][0].length)===+lengths.value)
+  bags[l]=[]
  }
- refresh()
 }
-function refresh(){selection=group.value==='random'?shuffle(pool).slice(0,3):groups[+group.value];home()}
-function more(){if(group.value!=='random')group.selectedIndex=group.selectedIndex%groups.length+1;refresh();start(last)}
-language.onchange=lengths.onchange=configure
+function draw(){
+ let l=language.value
+ if(l==='both')l=streak>=2?(lang==='ro'?'en':'ro'):(Math.random()<.5?'ro':'en')
+ streak=l===lang?streak+1:1
+ lang=l;entries=vocabulary[l];names=entries.map(e=>e[0])
+ if(!bags[l].length)bags[l]=shuffle(pools[l])
+ const bag=bags[l]
+ if(entries[bag.at(-1)][1]===lastPic&&bag.length>1)bag.unshift(bag.pop())
+ id=bag.pop()
+ lastPic=entries[id][1]
+}
+language.onchange=lengths.onchange=home
 const c=(x,y,r,f)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'"/>',p=(d,f)=>'<path d="'+d+'" fill="'+f+'"/>',ink='#30314a',brown='#b97044',gold='#ffbc42',red='#f65052',blue='#71c8ed',gray='#8499b4'
 const eyes=c(38,51,3,ink)+c(62,51,3,ink),face=eyes+c(50,65,13,'#fff0ce')+c(50,61,5,ink)+p('M45 68Q50 73 55 68','none')
 const art=[
@@ -53,24 +54,61 @@ p('M14 12L39 29H61L86 12L82 45L91 59L50 88L9 59L18 45Z',gray)+p('M17 53L40 61L50
 c(50,50,41,'#d67828')+c(28,32,10,gold)+c(72,32,10,gold)+c(50,53,28,gold)+face,
 p('M60 10A40 40 0 1 0 90 64A35 35 0 0 1 60 10',gold)+p('M73 19L77 30L88 34L77 38L73 49L69 38L58 34L69 30Z',gold)]
 const pic=i=>entries[i][1].startsWith('i')?'<img alt="" src="icons/'+entries[i][1].slice(1)+'.svg">':'<svg viewBox="0 0 100 100" stroke="#343852" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">'+art[entries[i][1]]+'</svg>'
-let mode='',deck=[],round=0,answer='',peek=false,timer,voice=new Audio(),id
-function say(...list){voice.pause();voice.onended=null;if(!list.length)return;voice.src='audio/'+list.shift()+'.mp3';voice.onended=()=>say(...list);voice.play().catch(()=>{if($('#msg'))$('#msg').textContent='Apasă pe difuzor pentru sunet.'})}
+let mode=0,answer='',peek=false,timer,id,busy=false
+const voice=new Audio(),tts=window.speechSynthesis
+let serial=0,watchdog
+function stopAudio(){
+ serial++;clearTimeout(watchdog);voice.pause();voice.onerror=null;tts?.cancel()
+}
+function speak(){
+ stopAudio()
+ const token=serial,locale=locales[lang],word=names[id]
+ let backup=false
+ function offline(){
+  if(token!==serial||backup)return
+  backup=true;clearTimeout(watchdog);tts?.cancel()
+  const file=lang==='ro'&&id<12?word.toLowerCase().replaceAll('ă','a'):lang+'/'+entries[id][1]
+  voice.src='audio/'+file+'.mp3'
+  voice.play().catch(()=>{if(token===serial&&$('#msg'))$('#msg').textContent='Apasă pe difuzor pentru sunet.'})
+ }
+ try{
+  if(!tts||!window.SpeechSynthesisUtterance)return offline()
+  const voices=tts.getVoices(),matches=voices.filter(v=>v.lang.toLowerCase().split(/[-_]/)[0]===lang)
+  if(voices.length&&!matches.length)return offline()
+  const u=new SpeechSynthesisUtterance(word.toLowerCase())
+  const preferred=matches.find(v=>v.lang===locale)||matches[0]
+  if(preferred)u.voice=preferred
+  u.lang=preferred?.lang||locale;u.rate=.83
+  u.onstart=u.onend=()=>{if(token===serial)clearTimeout(watchdog)}
+  u.onerror=offline
+  watchdog=setTimeout(offline,1700)
+  tts.speak(u)
+ }catch{offline()}
+}
 function shuffle(a){a=[...a];for(let i=a.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function trio(){return selection}
-function home(){peek=false;options.hidden=false;mode='';clearTimeout(timer);say();stage.innerHTML='<h1>Primele mele cuvinte</h1><p>Alege un joc</p><div id="hero">'+trio().map(i=>'<div>'+pic(i)+'</div>').join('')+'</div><div class="modes"><button class="big green" onclick="start(1)">📖 Citesc</button><button class="big yellow" onclick="start(2)">✎ Scriu</button></div><p>3 cuvinte · Fără cronometru</p><button class="small" onclick="group.value=&quot;random&quot;;refresh()">🎲 Alte cuvinte</button>'}
-group.onchange=refresh
-function start(m){options.hidden=true;mode=m;deck=shuffle(trio());round=0;play()}
-const nav=()=>'<div class="row"><button class="small" onclick="home()">⌂ Acasă</button><span class="star">'+'★'.repeat(round)+'☆'.repeat(3-round)+'</span></div>'
-function play(){answer='';peek=false;id=deck[round];stage.innerHTML=nav()+(mode===1?'<div class="word">'+names[id]+'</div><div class="row">'+shuffle(trio()).map(i=>'<button class="card" aria-label="'+names[i]+'" onclick="choose('+i+')">'+pic(i)+'</button>').join('')+'</div><button onclick="say(file(id))">🔊 Ascultă</button>':'<div class="row"><button class="yellow" onclick="say(file(id))">🔊 Repetă</button><button onclick="hint()">Ajutor</button></div><div class="word" id="slots"></div>')+'<div role="status" id="msg"></div>'
-if(mode===2){slots();stage.insertAdjacentHTML('beforeend','<div id="keys">'+(language.value==='ro'?['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫','ĂÂÎȘȚ']:['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫']).map(row=>[...row].map(k=>'<button class="key" onclick="typeKey(this.textContent)">'+k+'</button>').join('')).join('<br>')+'</div><button class="green" onclick="check()">✓ Verifică</button>');say(...(round?[]:['write']),file(id))}else if(!round)say('read')}
+function home(){
+ clearTimeout(timer);stopAudio();configure();busy=peek=false;mode=0;options.hidden=false
+ entries=vocabulary[language.value==='en'?'en':'ro']
+ const sample=shuffle(pools[language.value==='en'?'en':'ro']).slice(0,3)
+ stage.innerHTML='<h1>Primele mele cuvinte</h1><p>Alege un joc</p><div id="hero">'+sample.map(i=>'<div>'+pic(i)+'</div>').join('')+'</div><div class="modes"><button class="big green" onclick="start(1)">📖 Citesc</button><button class="big yellow" onclick="start(2)">✎ Scriu</button></div><p>Cuvinte aleatorii · Fără cronometru</p>'
+}
+function start(m){options.hidden=true;mode=m;score=streak=0;lastPic=null;play()}
+const nav=()=>'<div class="row"><button class="small" onclick="home()">⌂ Acasă</button><span class="small">'+(lang==='ro'?'Română':'English')+'</span><span class="star">★ '+score+'</span></div>'
+function play(){busy=peek=false;answer='';draw()
+ const choices=shuffle([id,...shuffle(pools[lang].filter(i=>i!==id)).slice(0,2)])
+ stage.innerHTML=nav()+(mode===1?'<div class="word">'+names[id]+'</div><div class="row">'+choices.map(i=>'<button class="card" aria-label="'+names[i]+'" onclick="choose('+i+')">'+pic(i)+'</button>').join('')+'</div><button onclick="speak()">🔊 Ascultă</button>':'<div class="row"><button class="yellow" onclick="speak()">🔊 Repetă</button><button onclick="hint()">Ajutor</button></div><div class="word" id="slots"></div>')+'<div role="status" id="msg"></div>'
+if(mode===2){slots();stage.insertAdjacentHTML('beforeend','<div id="keys">'+(lang==='ro'?['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫','ĂÂÎȘȚ']:['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫']).map(row=>[...row].map(k=>'<button class="key" onclick="typeKey(this.textContent)">'+k+'</button>').join('')).join('<br>')+'</div><button class="green" onclick="check()">✓ Verifică</button>'); }speak()}
 function slots(){$('#slots').innerHTML=[...names[id]].map((k,i)=>'<span class="slot">'+(peek?k:answer[i]||'&nbsp;')+'</span>').join('')}
-function hint(){if(peek)return;peek=true;slots();say(file(id));timer=setTimeout(()=>{peek=false;slots()},2400)}
-function typeKey(k){if(peek||mode!==2)return;$('#msg').textContent='';if(k==='⌫')answer=answer.slice(0,-1);else if(answer.length<names[id].length)answer+=k;slots();if(answer.length===names[id].length)check()}
-function check(){if(peek)return;const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(norm(answer)===norm(names[id]))win();else{say('retry',file(id));$('#msg').textContent='Mai încearcă!';answer='';slots()}}
-function choose(i){if(i===id)win();else{say('retry');$('#msg').textContent='Mai încearcă!'}}
-let last
-function win(){last=mode;mode=0;round++;say('bravo',file(id));stage.innerHTML=nav()+'<div class="art">'+pic(id)+'</div><div class="word good">'+names[id]+'</div><button onclick="say(file(id))">🔊 Repetă</button> '+(round<3?'<button class="green" onclick="next()">Mai departe →</button>':'<h2>Ai reușit!</h2><button class="green" onclick="start('+(3-last)+')">'+(last===1?'Acum scriu':'Acum citesc')+'</button> <button onclick="start(last)">Încă o dată</button> <button class="green" onclick="more()">Alte cuvinte →</button>')}
-function next(){mode=last;play()}
-document.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;let k=e.key.toUpperCase();if(mode===2&&(/^[A-ZĂÂÎȘȚ]$/.test(k)||k==='BACKSPACE'||k==='ENTER')){e.preventDefault();if(k==='ENTER')check();else typeKey(k==='BACKSPACE'?'⌫':k)}else if(mode===0&&k==='ENTER'){e.preventDefault();round<3?next():home()}})
-configure()
+function hint(){if(peek)return;peek=true;slots();speak();timer=setTimeout(()=>{peek=false;slots()},2400)}
+function typeKey(k){if(busy||peek||mode!==2)return;$('#msg').textContent='';if(k==='⌫')answer=answer.slice(0,-1);else if(answer.length<names[id].length)answer+=k;slots();if(answer.length===names[id].length)check()}
+function check(){if(busy||peek)return;const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(norm(answer)===norm(names[id]))win();else{speak();$('#msg').textContent='Mai încearcă!';answer='';slots()}}
+function choose(i){if(i===id)win();else{speak();$('#msg').textContent='Mai încearcă!'}}
+function win(){
+ if(busy)return
+ busy=true;score++;stopAudio()
+ stage.innerHTML=nav()+'<div class="art">'+pic(id)+'</div><div class="word good">'+names[id]+'</div><p>Bravo!</p>'
+ timer=setTimeout(play,1250)
+}
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;let k=e.key.toUpperCase();if(mode===2&&(/^[A-ZĂÂÎȘȚ]$/.test(k)||k==='BACKSPACE'||k==='ENTER')){e.preventDefault();if(k==='ENTER')check();else typeKey(k==='BACKSPACE'?'⌫':k)}})
+home()
 </script></html>
