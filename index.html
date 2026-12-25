@@ -26,11 +26,15 @@ img{display:block;width:100%;max-height:19vh;object-fit:contain}
 #slots:lang(ar){min-height:1.35em;border-bottom:4px solid #6d8ca6;display:inline-block}
 #keys.compact .key{width:15%;max-width:64px}
 #stage .word{overflow-wrap:anywhere}
+.pair{margin:8px auto;max-width:620px;border-radius:20px;padding:6px;background:#ffffffa8}
+.pair .word{font-size:min(var(--fit),52px);margin:0 auto}
+.pair small{font-size:14px;color:#51657c}
+.pair.active{box-shadow:0 0 0 3px #087868}
 </style>
 <main><header><span>TiF<b>citim</b></span><div id="options"><select id="language" aria-label="Limba cuvintelor"><option value="both" selected>Română + engleză</option><option value="ro">Doar română</option><option value="en">Doar engleză</option></select>
 <select id="lengths" aria-label="Număr de litere"><option value="0">Toate lungimile</option><option value="3">2–3 litere</option><option value="4">4 litere</option><option value="5">5 litere</option><option value="6">6 litere</option></select>
 </div></header><section id="stage"></section><a style="font-size:12px;color:#51657c" href="credits.txt">Credite audio și imagini · Twemoji CC BY 4.0</a></main>
-<script src="words.js?v=13"></script><script>
+<script src="translations.js"></script><script src="words.js?v=13"></script><script>
 const $=s=>document.querySelector(s),stage=$('#stage')
 const language=$('#language'),lengths=$('#lengths'),options=$('#options')
 let entries,names,lang,pools,bags,lastPic,streak,score
@@ -101,9 +105,20 @@ let serial=0,watchdog
 function stopAudio(){
  serial++;cheer.onended=cheer.onerror=null;cheer.pause();clearTimeout(watchdog);voice.pause();voice.onended=voice.onerror=null;tts?.cancel()
 }
-function speak(done){
+function wordFile(l,i){
+ const [w,key]=vocabulary[l][i]
+ return l==='ro'&&i<12?w.toLowerCase().replaceAll('ă','a'):l+'/'+key
+}
+function pairFor(l,i){
+ const [w,key]=vocabulary[l][i],other=l==='ro'?'en':'ro'
+ const custom=translations[l][w]
+ const j=vocabulary[other].findIndex(e=>e[1]===key)
+ return [other,custom||vocabulary[other][j][0],custom?other+'/pair-'+key:wordFile(other,j)]
+}
+const currentLang=()=>lang
+function speak(done,lang=currentLang(),word=names[id],file=wordFile(lang,id)){
  stopAudio()
- const token=serial,locale=locales[lang],word=names[id]
+ const token=serial,locale=locales[lang]
  let backup=false,finished=false
  function finish(){
   if(token!==serial||finished)return
@@ -116,7 +131,7 @@ function speak(done){
    if($('#msg'))$('#msg').textContent='Voce indisponibilă. Instalează vocea pentru '+titles[lang]+'.'
    finish();return
   }
-  const file=lang==='ro'&&id<12?word.toLowerCase().replaceAll('ă','a'):lang+'/'+entries[id][1]
+
   voice.src='audio/'+file+'.mp3'
   voice.onended=voice.onerror=finish
   watchdog=setTimeout(finish,7000)
@@ -190,7 +205,19 @@ function win(){
  if(busy)return
  busy=true;score++
  stage.innerHTML=nav()+'<div class="art">'+pic(id)+'</div><div class="word good" lang="'+lang+'" dir="auto">'+names[id]+'</div>'
- speak(()=>{timer=setTimeout(celebrate,1000)})
+ const reward=()=>{timer=setTimeout(celebrate,1000)}
+ if(language.value!=='both')return speak(reward)
+ const [other,translation,clip]=pairFor(lang,id)
+ const line=(l,w)=>'<div class="pair"><small>'+titles[l]+'</small><div class="word good" lang="'+l+'" style="--fit:'+Math.min(11,83/w.length)+'vw">'+w+'</div></div>'
+ $('.good').outerHTML=line(lang,names[id])+line(other,translation)
+ const [first,second]=stage.querySelectorAll('.pair')
+ first.classList.add('active')
+ speak(()=>{
+  timer=setTimeout(()=>{
+   first.classList.remove('active');second.classList.add('active')
+   speak(()=>{second.classList.remove('active');reward()},other,translation,clip)
+  },250)
+ })
 }
 const extraPraise={
  de:['Sehr gut!','Klasse!','Wunderbar!'],zh:['真棒！','太好了！','做得好！'],fr:['Très bien !','Bravo !','Super !'],
