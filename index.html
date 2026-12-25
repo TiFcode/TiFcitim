@@ -10,6 +10,17 @@ img{display:block;width:100%;max-height:19vh;object-fit:contain}
 #hero{align-items:center;margin-top:5vh;gap:10px}
 #slots{font-size:clamp(28px,11vw,86px)}
 @media(max-width:720px){header{flex-direction:column}#options select{font-size:14px}.word{font-size:11vw}.key{padding:10px 0}.modes{gap:12px}.big{padding:18px}}
+
+.prompt{margin:6px auto}
+.prompt .picture{width:min(26vw,132px,16vh);aspect-ratio:1}
+.prompt .picture>*{height:100%;width:100%;object-fit:contain}
+.prompt button{padding:10px;font-size:clamp(14px,3vw,18px)}
+#burst{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#burst i{position:absolute;width:6px;height:13px;border-radius:6px;background:currentColor;box-shadow:0 0 6px currentColor;opacity:0;animation:spark 1s ease-out forwards}
+@keyframes spark{0%{opacity:0;transform:translateY(45px) scale(.3)}15%{opacity:1;transform:translateY(0)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.5)}}
+.cheer{font:900 clamp(34px,8vw,68px) system-ui;color:#ac4400;margin:6px auto}
+@media(prefers-reduced-motion:reduce){#burst i{animation:none;opacity:.8;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
+@media(max-height:700px){main{padding-top:6px}#stage .row{margin:6px auto}#slots{margin:6px auto}#keys{margin-top:0}.key{padding:7px 0}}
 </style>
 <main><header><span>TiF<b>citim</b></span><div id="options"><select id="language" aria-label="Limba cuvintelor"><option value="both" selected>Română + engleză</option><option value="ro">Doar română</option><option value="en">Doar engleză</option></select>
 <select id="lengths" aria-label="Număr de litere"><option value="0">Toate lungimile</option><option value="3">2–3 litere</option><option value="4">4 litere</option><option value="5">5 litere</option><option value="6">6 litere</option></select>
@@ -58,7 +69,7 @@ let mode=0,answer='',peek=false,timer,id,busy=false
 const voice=new Audio(),tts=window.speechSynthesis
 let serial=0,watchdog
 function stopAudio(){
- serial++;clearTimeout(watchdog);voice.pause();voice.onerror=null;tts?.cancel()
+ serial++;cheer.pause();clearTimeout(watchdog);voice.pause();voice.onerror=null;tts?.cancel()
 }
 function speak(){
  stopAudio()
@@ -96,18 +107,31 @@ function start(m){options.hidden=true;mode=m;score=streak=0;lastPic=null;play()}
 const nav=()=>'<div class="row"><button class="small" onclick="home()">⌂ Acasă</button><span class="small">'+(lang==='ro'?'Română':'English')+'</span><span class="star">★ '+score+'</span></div>'
 function play(){busy=peek=false;answer='';draw()
  const choices=shuffle([id,...shuffle(pools[lang].filter(i=>i!==id)).slice(0,2)])
- stage.innerHTML=nav()+(mode===1?'<div class="word">'+names[id]+'</div><div class="row">'+choices.map(i=>'<button class="card" aria-label="'+names[i]+'" onclick="choose('+i+')">'+pic(i)+'</button>').join('')+'</div><button onclick="speak()">🔊 Ascultă</button>':'<div class="row"><button class="yellow" onclick="speak()">🔊 Repetă</button><button onclick="hint()">Ajutor</button></div><div class="word" id="slots"></div>')+'<div role="status" id="msg"></div>'
+ stage.innerHTML=nav()+(mode===1?'<div class="word">'+names[id]+'</div><div class="row">'+choices.map(i=>'<button class="card" aria-label="'+names[i]+'" onclick="choose('+i+')">'+pic(i)+'</button>').join('')+'</div><button onclick="speak()">🔊 Ascultă</button>':'<div class="row prompt"><button class="yellow" onclick="speak()">🔊 Repetă</button><div class="picture">'+pic(id)+'</div><button onclick="hint()">Ajutor</button></div><div class="word" id="slots"></div>')+'<div role="status" id="msg"></div>'
 if(mode===2){slots();stage.insertAdjacentHTML('beforeend','<div id="keys">'+(lang==='ro'?['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫','ĂÂÎȘȚ']:['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫']).map(row=>[...row].map(k=>'<button class="key" onclick="typeKey(this.textContent)">'+k+'</button>').join('')).join('<br>')+'</div><button class="green" onclick="check()">✓ Verifică</button>'); }speak()}
 function slots(){$('#slots').innerHTML=[...names[id]].map((k,i)=>'<span class="slot">'+(peek?k:answer[i]||'&nbsp;')+'</span>').join('')}
 function hint(){if(peek)return;peek=true;slots();speak();timer=setTimeout(()=>{peek=false;slots()},2400)}
 function typeKey(k){if(busy||peek||mode!==2)return;$('#msg').textContent='';if(k==='⌫')answer=answer.slice(0,-1);else if(answer.length<names[id].length)answer+=k;slots();if(answer.length===names[id].length)check()}
-function check(){if(busy||peek)return;const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(norm(answer)===norm(names[id]))win();else{speak();$('#msg').textContent='Mai încearcă!';answer='';slots()}}
+function check(){if(busy||peek||mode!==2)return;const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(norm(answer)===norm(names[id]))win();else{speak();$('#msg').textContent='Mai încearcă!';answer='';slots()}}
 function choose(i){if(i===id)win();else{speak();$('#msg').textContent='Mai încearcă!'}}
+const cheer=new Audio('audio/bravo-fem.mp3')
+function fireworks(){
+ const layer=$('#burst')
+ for(const [x,y,t] of [[17,26,0],[82,32,.16],[28,68,.32],[76,71,.46],[51,17,.6]]){
+  for(let i=0;i<32;i++){
+   const a=i*Math.PI/16,r=(i%2?18:28)*(.8+.3*Math.random()),spark=document.createElement('i')
+   spark.style.cssText='left:'+x+'%;top:'+y+'%;color:hsl('+((x*7+i*47)%360)+' 95% 47%);animation-delay:'+t+'s;--x:'+Math.cos(a)*r+'vmin;--y:'+(Math.sin(a)*r+4)+'vmin;--r:'+(a+Math.PI/2)+'rad'
+   layer.append(spark)
+  }
+ }
+}
 function win(){
  if(busy)return
  busy=true;score++;stopAudio()
- stage.innerHTML=nav()+'<div class="art">'+pic(id)+'</div><div class="word good">'+names[id]+'</div><p>Bravo!</p>'
- timer=setTimeout(play,1250)
+ stage.innerHTML=nav()+'<div class="art">'+pic(id)+'</div><div class="word good">'+names[id]+'</div><p class="cheer" role="status">BRAVO!!!</p><div id="burst" aria-hidden="true"></div>'
+ fireworks()
+ cheer.currentTime=0;cheer.play().catch(()=>{})
+ timer=setTimeout(play,1850)
 }
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;let k=e.key.toUpperCase();if(mode===2&&(/^[A-ZĂÂÎȘȚ]$/.test(k)||k==='BACKSPACE'||k==='ENTER')){e.preventDefault();if(k==='ENTER')check();else typeKey(k==='BACKSPACE'?'⌫':k)}})
 home()
