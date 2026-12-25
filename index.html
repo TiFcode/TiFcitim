@@ -21,18 +21,48 @@ img{display:block;width:100%;max-height:19vh;object-fit:contain}
 .cheer{font:900 clamp(22px,6.4vw,54px) system-ui;color:#ac4400;margin:6px auto}
 @media(prefers-reduced-motion:reduce){#burst i{animation:none;opacity:.8;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
 @media(max-height:700px){main{padding-top:6px}#stage .row{margin:6px auto}#slots{margin:6px auto}#keys{margin-top:0}.key{padding:7px 0}}
+#language{max-width:100%}
+.word:lang(ar){letter-spacing:normal}
+#slots:lang(ar){min-height:1.35em;border-bottom:4px solid #6d8ca6;display:inline-block}
+#keys.compact .key{width:15%;max-width:64px}
+#stage .word{overflow-wrap:anywhere}
 </style>
 <main><header><span>TiF<b>citim</b></span><div id="options"><select id="language" aria-label="Limba cuvintelor"><option value="both" selected>Română + engleză</option><option value="ro">Doar română</option><option value="en">Doar engleză</option></select>
 <select id="lengths" aria-label="Număr de litere"><option value="0">Toate lungimile</option><option value="3">2–3 litere</option><option value="4">4 litere</option><option value="5">5 litere</option><option value="6">6 litere</option></select>
 </div></header><section id="stage"></section><a style="font-size:12px;color:#51657c" href="credits.txt">Credite audio și imagini · Twemoji CC BY 4.0</a></main>
-<script src="words.js"></script><script>
+<script src="words.js?v=13"></script><script>
 const $=s=>document.querySelector(s),stage=$('#stage')
 const language=$('#language'),lengths=$('#lengths'),options=$('#options')
 let entries,names,lang,pools,bags,lastPic,streak,score
-const locales={ro:'ro-RO',en:'en-US'}
+const locales={ro:'ro-RO',en:'en-US',de:'de-DE',zh:'zh-CN',fr:'fr-FR',it:'it-IT',pt:'pt-BR',ja:'ja-JP',pl:'pl-PL',nl:'nl-NL',es:'es-ES',el:'el-GR',ar:'ar-SA'}
+const titles={ro:'Română',en:'Engleză',de:'Germană',zh:'Chineză',fr:'Franceză',it:'Italiană',pt:'Portugheză',ja:'Japoneză',pl:'Poloneză',nl:'Olandeză',es:'Spaniolă',el:'Greacă',ar:'Arabă'}
+for(const l of Object.keys(titles).slice(2))language.add(new Option('Doar '+titles[l],l))
+const primary=()=>language.value==='both'?'ro':language.value
+const alphabet=l=>[...new Set(vocabulary[l].map(e=>e[0]).join(''))]
+function keyboard(){
+ if(['zh','ja'].includes(lang)){
+  const chars=[...new Set(names[id])],others=shuffle(alphabet(lang).filter(k=>!chars.includes(k)))
+  const keys=shuffle(chars.concat(others.slice(0,11-chars.length)))
+  return [keys.slice(0,6).join(''),keys.slice(6).join('')+'⌫']
+ }
+ if(lang==='ar'||lang==='el')return (alphabet(lang).sort((a,b)=>a.localeCompare(b,lang)).join('')+'⌫').match(/.{1,9}/gu)
+ const rows=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫']
+ const extra=lang==='ro'?'ĂÂÎȘȚ':alphabet(lang).filter(k=>!/[A-Z]/.test(k)).join('')
+ return rows.concat(extra.match(/.{1,9}/gu)||[])
+}
+function filters(){
+ const l=primary(),prev=lengths.value
+ lengths.replaceChildren(new Option('Toate lungimile','0'))
+ for(let n=3;n<=6;n++){
+  const count=vocabulary[l].filter(e=>Math.max(3,e[0].length)===n).length
+  if(count>=3)lengths.add(new Option((n===3?(['ja','zh'].includes(l)?'1–3':'2–3'):n)+' caractere',n))
+ }
+ if([...lengths.options].some(o=>o.value===prev))lengths.value=prev
+}
+filters()
 function configure(){
  pools={};bags={}
- for(const l of ['ro','en']){
+ for(const l of Object.keys(locales)){
   pools[l]=vocabulary[l].map((_,i)=>i).filter(i=>!+lengths.value||Math.max(3,vocabulary[l][i][0].length)===+lengths.value)
   bags[l]=[]
  }
@@ -48,7 +78,7 @@ function draw(){
  id=bag.pop()
  lastPic=entries[id][1]
 }
-language.onchange=lengths.onchange=home
+language.onchange=()=>{filters();home()};lengths.onchange=home
 const c=(x,y,r,f)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'"/>',p=(d,f)=>'<path d="'+d+'" fill="'+f+'"/>',ink='#30314a',brown='#b97044',gold='#ffbc42',red='#f65052',blue='#71c8ed',gray='#8499b4'
 const eyes=c(38,51,3,ink)+c(62,51,3,ink),face=eyes+c(50,65,13,'#fff0ce')+c(50,61,5,ink)+p('M45 68Q50 73 55 68','none')
 const art=[
@@ -82,6 +112,10 @@ function speak(done){
  function offline(){
   if(token!==serial||backup||finished)return
   backup=true;clearTimeout(watchdog);tts?.cancel()
+  if(!['ro','en'].includes(lang)){
+   if($('#msg'))$('#msg').textContent='Voce indisponibilă. Instalează vocea pentru '+titles[lang]+'.'
+   finish();return
+  }
   const file=lang==='ro'&&id<12?word.toLowerCase().replaceAll('ă','a'):lang+'/'+entries[id][1]
   voice.src='audio/'+file+'.mp3'
   voice.onended=voice.onerror=finish
@@ -106,20 +140,30 @@ function speak(done){
 function shuffle(a){a=[...a];for(let i=a.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function home(){
  clearTimeout(timer);stopAudio();configure();busy=peek=false;mode=0;options.hidden=false
- entries=vocabulary[language.value==='en'?'en':'ro']
- const sample=shuffle(pools[language.value==='en'?'en':'ro']).slice(0,3)
+ entries=vocabulary[primary()]
+ const sample=shuffle(pools[primary()]).slice(0,3)
  stage.innerHTML='<h1>Primele mele cuvinte</h1><p>Alege un joc</p><div id="hero">'+sample.map(i=>'<div>'+pic(i)+'</div>').join('')+'</div><div class="modes"><button class="big green" onclick="start(1)">📖 Citesc</button><button class="big yellow" onclick="start(2)">✎ Scriu</button></div><p>Cuvinte aleatorii · Fără cronometru</p>'
 }
 function start(m){options.hidden=true;mode=m;score=streak=0;lastPic=null;play()}
-const nav=()=>'<div class="row"><button class="small" onclick="home()">⌂ Acasă</button><span class="small">'+(lang==='ro'?'Română':'English')+'</span><span class="star">★ '+score+'</span></div>'
+const nav=()=>'<div class="row"><button class="small" onclick="home()">⌂ Acasă</button><span class="small">'+titles[lang]+'</span><span class="star">★ '+score+'</span></div>'
 function play(){busy=peek=false;answer='';draw()
  const choices=shuffle([id,...shuffle(pools[lang].filter(i=>i!==id)).slice(0,2)])
  stage.innerHTML=nav()+(mode===1?'<div class="word">'+names[id]+'</div><div class="row">'+choices.map(i=>'<button class="card" aria-label="'+names[i]+'" onclick="choose('+i+')">'+pic(i)+'</button>').join('')+'</div><button onclick="speak()">🔊 Ascultă</button>':'<div class="row prompt"><button class="yellow" onclick="speak()">🔊 Repetă</button><div class="picture">'+pic(id)+'</div><button onclick="hint()">Ajutor</button></div><div class="word" id="slots"></div>')+'<div role="status" id="msg"></div>'
-if(mode===2){slots();stage.insertAdjacentHTML('beforeend','<div id="keys">'+(lang==='ro'?['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫','ĂÂÎȘȚ']:['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫']).map(row=>[...row].map(k=>'<button class="key" onclick="typeKey(this.textContent)">'+k+'</button>').join('')).join('<br>')+'</div><button class="green" onclick="check()">✓ Verifică</button>'); }speak()}
-function slots(){$('#slots').innerHTML=[...names[id]].map((k,i)=>'<span class="slot">'+(peek?k:answer[i]||'&nbsp;')+'</span>').join('')}
+if(mode===2){slots();stage.insertAdjacentHTML('beforeend','<div id="keys">'+keyboard().map(row=>[...row].map(k=>'<button class="key" onclick="typeKey(this.textContent)">'+k+'</button>').join('')).join('<br>')+'</div><button class="green" onclick="check()">✓ Verifică</button>'); }
+ for(const word of stage.querySelectorAll('.word')){
+  word.lang=lang;word.dir=lang==='ar'?'rtl':'ltr'
+ }
+ if(mode===2){
+  $('#keys').dir=lang==='ar'?'rtl':'ltr'
+  $('#keys').classList.toggle('compact',['zh','ja'].includes(lang))
+ }
+ speak()}
+function slots(){
+ if(lang==='ar'){$('#slots').textContent=peek?names[id]:answer+'ـ'.repeat(names[id].length-answer.length);return}
+ $('#slots').innerHTML=[...names[id]].map((k,i)=>'<span class="slot">'+(peek?k:answer[i]||'&nbsp;')+'</span>').join('')}
 function hint(){if(peek)return;peek=true;slots();speak();timer=setTimeout(()=>{peek=false;slots()},2400)}
 function typeKey(k){if(busy||peek||mode!==2)return;$('#msg').textContent='';if(k==='⌫')answer=answer.slice(0,-1);else if(answer.length<names[id].length)answer+=k;slots();if(answer.length===names[id].length)check()}
-function check(){if(busy||peek||mode!==2)return;const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(norm(answer)===norm(names[id]))win();else{speak();$('#msg').textContent='Mai încearcă!';answer='';slots()}}
+function check(){if(busy||peek||mode!==2)return;const norm=s=>lang==='ja'||lang==='ar'?s:s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(norm(answer)===norm(names[id]))win();else{speak();$('#msg').textContent='Mai încearcă!';answer='';slots()}}
 function choose(i){if(i===id)win();else{speak();$('#msg').textContent='Mai încearcă!'}}
 const cheer=new Audio()
 const praise={"ro": [["BRAVO!!!", "bravo-fem"], ["SUPERB!", "praise/ro1"], ["FELICITĂRI!", "praise/ro2"], ["EXCELENT!", "praise/ro3"], ["BUN!", "praise/ro4"], ["FOARTE BINE!", "praise/ro5"], ["PERFECT!", "praise/ro6"], ["SUPER!", "praise/ro7"], ["ȚINE-O TOT AȘA!", "praise/ro8"], ["GROZAV!", "praise/ro9"], ["BINE!", "praise/ro10"], ["MINUNAT!", "praise/ro11"], ["EXTRAORDINAR!", "praise/ro12"]], "en": [["AWESOME!", "praise/en0"], ["CONGRATULATIONS!", "praise/en1"], ["FANTASTIC!", "praise/en2"], ["GOOD!", "praise/en3"], ["GREAT!", "praise/en4"], ["PERFECT!", "praise/en5"], ["SUPER!", "praise/en6"], ["WAY TO GO!", "praise/en7"]]}
@@ -145,9 +189,15 @@ function fireworks(){
 function win(){
  if(busy)return
  busy=true;score++
- stage.innerHTML=nav()+'<div class="art">'+pic(id)+'</div><div class="word good">'+names[id]+'</div>'
+ stage.innerHTML=nav()+'<div class="art">'+pic(id)+'</div><div class="word good" lang="'+lang+'" dir="auto">'+names[id]+'</div>'
  speak(()=>{timer=setTimeout(celebrate,1000)})
 }
+const extraPraise={
+ de:['Sehr gut!','Klasse!','Wunderbar!'],zh:['真棒！','太好了！','做得好！'],fr:['Très bien !','Bravo !','Super !'],
+ it:['Benissimo!','Ottimo!','Fantastico!'],pt:['Muito bem!','Parabéns!','Excelente!'],ja:['すごい！','よくできました！','やったね！'],
+ pl:['Brawo!','Świetnie!','Doskonale!'],nl:['Goed zo!','Geweldig!','Prima!'],es:['¡Muy bien!','¡Genial!','¡Excelente!'],
+ el:['Μπράβο!','Τέλεια!','Πολύ καλά!'],ar:['أحسنت!','ممتاز!','رائع!']}
+for(const [l,labels] of Object.entries(extraPraise)){praise[l]=labels.map(t=>[t,null]);praiseQueue[l]=[]}
 function celebrate(){
  if(!busy)return
  const [label,clip]=nextPraise(lang),token=serial,begin=performance.now()
@@ -158,11 +208,18 @@ function celebrate(){
   clearTimeout(timer)
   timer=setTimeout(play,Math.max(180,1850-(performance.now()-begin)))
  }
- cheer.src='audio/'+clip+'.mp3'
+ if(!clip&&tts&&window.SpeechSynthesisUtterance){
+  const u=new SpeechSynthesisUtterance(label)
+  u.lang=locales[lang]
+  u.onend=u.onerror=advance
+  timer=setTimeout(advance,5000)
+  tts.speak(u);return
+ }
+ cheer.src='audio/'+(clip||'bravo-fem')+'.mp3'
  cheer.onended=cheer.onerror=advance
  timer=setTimeout(advance,5000)
  cheer.play().catch(advance)
 }
-document.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;let k=e.key.toUpperCase();if(mode===2&&(/^[A-ZĂÂÎȘȚ]$/.test(k)||k==='BACKSPACE'||k==='ENTER')){e.preventDefault();if(k==='ENTER')check();else typeKey(k==='BACKSPACE'?'⌫':k)}})
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;let k=lang==='el'?e.key.toLowerCase():e.key.toUpperCase();if(mode===2&&((k.length===1&&/^[\p{L}ー]$/u.test(k))||e.key==='Backspace'||e.key==='Enter')){e.preventDefault();if(e.key==='Enter')check();else typeKey(e.key==='Backspace'?'⌫':k)}})
 home()
 </script></html>
