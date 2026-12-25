@@ -18,13 +18,13 @@ img{display:block;width:100%;max-height:19vh;object-fit:contain}
 #burst{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #burst i{position:absolute;width:6px;height:13px;border-radius:6px;background:currentColor;box-shadow:0 0 6px currentColor;opacity:0;animation:spark 1s ease-out forwards}
 @keyframes spark{0%{opacity:0;transform:translateY(45px) scale(.3)}15%{opacity:1;transform:translateY(0)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.5)}}
-.cheer{font:900 clamp(34px,8vw,68px) system-ui;color:#ac4400;margin:6px auto}
+.cheer{font:900 clamp(22px,6.4vw,54px) system-ui;color:#ac4400;margin:6px auto}
 @media(prefers-reduced-motion:reduce){#burst i{animation:none;opacity:.8;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
 @media(max-height:700px){main{padding-top:6px}#stage .row{margin:6px auto}#slots{margin:6px auto}#keys{margin-top:0}.key{padding:7px 0}}
 </style>
 <main><header><span>TiF<b>citim</b></span><div id="options"><select id="language" aria-label="Limba cuvintelor"><option value="both" selected>Română + engleză</option><option value="ro">Doar română</option><option value="en">Doar engleză</option></select>
 <select id="lengths" aria-label="Număr de litere"><option value="0">Toate lungimile</option><option value="3">2–3 litere</option><option value="4">4 litere</option><option value="5">5 litere</option><option value="6">6 litere</option></select>
-</div></header><section id="stage"></section><a style="font-size:12px;color:#51657c" href="credits.txt">Twemoji · CC BY 4.0 · Credite</a></main>
+</div></header><section id="stage"></section><a style="font-size:12px;color:#51657c" href="credits.txt">Credite audio și imagini · Twemoji CC BY 4.0</a></main>
 <script src="words.js"></script><script>
 const $=s=>document.querySelector(s),stage=$('#stage')
 const language=$('#language'),lengths=$('#lengths'),options=$('#options')
@@ -69,7 +69,7 @@ let mode=0,answer='',peek=false,timer,id,busy=false
 const voice=new Audio(),tts=window.speechSynthesis
 let serial=0,watchdog
 function stopAudio(){
- serial++;cheer.pause();clearTimeout(watchdog);voice.pause();voice.onerror=null;tts?.cancel()
+ serial++;cheer.onended=cheer.onerror=null;cheer.pause();clearTimeout(watchdog);voice.pause();voice.onerror=null;tts?.cancel()
 }
 function speak(){
  stopAudio()
@@ -114,7 +114,17 @@ function hint(){if(peek)return;peek=true;slots();speak();timer=setTimeout(()=>{p
 function typeKey(k){if(busy||peek||mode!==2)return;$('#msg').textContent='';if(k==='⌫')answer=answer.slice(0,-1);else if(answer.length<names[id].length)answer+=k;slots();if(answer.length===names[id].length)check()}
 function check(){if(busy||peek||mode!==2)return;const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(norm(answer)===norm(names[id]))win();else{speak();$('#msg').textContent='Mai încearcă!';answer='';slots()}}
 function choose(i){if(i===id)win();else{speak();$('#msg').textContent='Mai încearcă!'}}
-const cheer=new Audio('audio/bravo-fem.mp3')
+const cheer=new Audio()
+const praise={"ro": [["BRAVO!!!", "bravo-fem"], ["SUPERB!", "praise/ro1"], ["FELICITĂRI!", "praise/ro2"], ["EXCELENT!", "praise/ro3"], ["BUN!", "praise/ro4"], ["FOARTE BINE!", "praise/ro5"], ["PERFECT!", "praise/ro6"], ["SUPER!", "praise/ro7"], ["ȚINE-O TOT AȘA!", "praise/ro8"], ["GROZAV!", "praise/ro9"], ["BINE!", "praise/ro10"], ["MINUNAT!", "praise/ro11"], ["EXTRAORDINAR!", "praise/ro12"]], "en": [["AWESOME!", "praise/en0"], ["CONGRATULATIONS!", "praise/en1"], ["FANTASTIC!", "praise/en2"], ["GOOD!", "praise/en3"], ["GREAT!", "praise/en4"], ["PERFECT!", "praise/en5"], ["SUPER!", "praise/en6"], ["WAY TO GO!", "praise/en7"]]}
+const praiseQueue={ro:[],en:[]},previous={}
+function nextPraise(l){
+ const q=praiseQueue[l]
+ if(!q.length){
+  q.push(...shuffle(praise[l]))
+  if(q.at(-1)===previous[l])q.unshift(q.pop())
+ }
+ return previous[l]=q.pop()
+}
 function fireworks(){
  const layer=$('#burst')
  for(const [x,y,t] of [[17,26,0],[82,32,.16],[28,68,.32],[76,71,.46],[51,17,.6]]){
@@ -128,10 +138,18 @@ function fireworks(){
 function win(){
  if(busy)return
  busy=true;score++;stopAudio()
- stage.innerHTML=nav()+'<div class="art">'+pic(id)+'</div><div class="word good">'+names[id]+'</div><p class="cheer" role="status">BRAVO!!!</p><div id="burst" aria-hidden="true"></div>'
+ const [label,clip]=nextPraise(lang),token=serial,begin=performance.now()
+ stage.innerHTML=nav()+'<div class="art">'+pic(id)+'</div><div class="word good">'+names[id]+'</div><p class="cheer" role="status">'+label+'</p><div id="burst" aria-hidden="true"></div>'
  fireworks()
- cheer.currentTime=0;cheer.play().catch(()=>{})
- timer=setTimeout(play,1850)
+ function advance(){
+  if(token!==serial||!busy)return
+  clearTimeout(timer)
+  timer=setTimeout(play,Math.max(180,1850-(performance.now()-begin)))
+ }
+ cheer.src='audio/'+clip+'.mp3'
+ cheer.onended=cheer.onerror=advance
+ timer=setTimeout(advance,5000)
+ cheer.play().catch(advance)
 }
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;let k=e.key.toUpperCase();if(mode===2&&(/^[A-ZĂÂÎȘȚ]$/.test(k)||k==='BACKSPACE'||k==='ENTER')){e.preventDefault();if(k==='ENTER')check();else typeKey(k==='BACKSPACE'?'⌫':k)}})
 home()

@@ -4,3 +4,26 @@ https://creativecommons.org/licenses/by/4.0/
 Optimized SVGs from @twemoji/svg 15.0.0 (see icons/LICENSE).
 Additional offline speech generated with Piper voices ro_RO-mihai-medium and en_US-lessac-medium.
 https://huggingface.co/rhasspy/piper-voices
+
+Praise recordings: trimmed, normalized and transcoded to MP3 for TiFcitim. Original licenses retained.
+GCompris sources: audio/praise/source/ (GPL texts in audio/praise/).
+ro1 awesome.ogg  Horia PELLE 2019 / GPL V3+ https://invent.kde.org/education/gcompris-data/-/tree/master/voices/ro/misc
+en0 awesome.ogg  Julia Wycherley 2011 / GPL https://invent.kde.org/education/gcompris-data/-/tree/master/voices/en_GB/misc
+ro2 congratulation.ogg  Horia PELLE 2019 / GPL V3+ https://invent.kde.org/education/gcompris-data/-/tree/master/voices/ro/misc
+en1 congratulation.ogg  Julia Wycherley 2011 / GPL https://invent.kde.org/education/gcompris-data/-/tree/master/voices/en_GB/misc
+ro3 fantastic.ogg  Horia PELLE 2015 / GPL V3+ https://invent.kde.org/education/gcompris-data/-/tree/master/voices/ro/misc
+en2 fantastic.ogg  Julia Wycherley 2011 / GPL https://invent.kde.org/education/gcompris-data/-/tree/master/voices/en_GB/misc
+ro4 good.ogg  Horia PELLE 2019 / GPL V3+ https://invent.kde.org/education/gcompris-data/-/tree/master/voices/ro/misc
+en3 good.ogg  Julia Wycherley 2011 / GPL https://invent.kde.org/education/gcompris-data/-/tree/master/voices/en_GB/misc
+ro5 great.ogg  Horia PELLE 2019 / GPL V3+ https://invent.kde.org/education/gcompris-data/-/tree/master/voices/ro/misc
+en4 great.ogg  Julia Wycherley 2011 / GPL https://invent.kde.org/education/gcompris-data/-/tree/master/voices/en_GB/misc
+ro6 perfect.ogg  Horia PELLE 2019 / GPL V3+ https://invent.kde.org/education/gcompris-data/-/tree/master/voices/ro/misc
+en5 perfect.ogg  Julia Wycherley 2011 / GPL https://invent.kde.org/education/gcompris-data/-/tree/master/voices/en_GB/misc
+ro7 super.ogg  Horia PELLE 2019 / GPL V3+ https://invent.kde.org/education/gcompris-data/-/tree/master/voices/ro/misc
+en6 super.ogg  Julia Wycherley 2011 / GPL https://invent.kde.org/education/gcompris-data/-/tree/master/voices/en_GB/misc
+ro8 waytogo.ogg  Horia PELLE 2019 / GPL V3+ https://invent.kde.org/education/gcompris-data/-/tree/master/voices/ro/misc
+en7 waytogo.ogg  Julia Wycherley 2011 / GPL https://invent.kde.org/education/gcompris-data/-/tree/master/voices/en_GB/misc
+ro9 Filosoful via Lingua Libre, CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ https://commons.wikimedia.org/wiki/File:LL-Q7913_(ron)-Filosoful-grozav.wav
+ro10 Andreea_Teodoraa via Lingua Libre, CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ https://commons.wikimedia.org/wiki/File:LL-Q7913_(ron)-Andreea_Teodoraa-bine.wav
+ro11 Andreea_Teodoraa via Lingua Libre, CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ https://commons.wikimedia.org/wiki/File:LL-Q7913_(ron)-Andreea_Teodoraa-minunat.wav
+ro12 Andreea_Teodoraa via Lingua Libre, CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ https://commons.wikimedia.org/wiki/File:LL-Q7913_(ron)-Andreea_Teodoraa-extraordinar.wav
