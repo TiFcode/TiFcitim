@@ -1,0 +1,6 @@
+Twemoji graphics (Twitter and other contributors), CC BY 4.0
+https://github.com/jdecked/twemoji
+https://creativecommons.org/licenses/by/4.0/
+Optimized SVGs from @twemoji/svg 15.0.0 (see icons/LICENSE).
+Additional offline speech generated with Piper voices ro_RO-mihai-medium and en_US-lessac-medium.
+https://huggingface.co/rhasspy/piper-voices
