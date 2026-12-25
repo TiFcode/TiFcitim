@@ -132,7 +132,7 @@ function speak(done,lang=currentLang(),word=names[id],file=wordFile(lang,id)){
    finish();return
   }
 
-  voice.src='audio/'+file+'.mp3'
+  voice.src='audio/'+file+'.mp3?v=level19'
   voice.onended=voice.onerror=finish
   watchdog=setTimeout(finish,7000)
   voice.play().catch(()=>{finish();if(token===serial&&$('#msg'))$('#msg').textContent='Apasă pe difuzor pentru sunet.'})
@@ -242,7 +242,7 @@ function celebrate(){
   timer=setTimeout(advance,5000)
   tts.speak(u);return
  }
- cheer.src='audio/'+(clip||'bravo-fem')+'.mp3'
+ cheer.src='audio/'+(clip||'bravo-fem')+'.mp3?v=level19'
  cheer.onended=cheer.onerror=advance
  timer=setTimeout(advance,5000)
  cheer.play().catch(advance)
